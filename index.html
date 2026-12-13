@@ -204,27 +204,31 @@ function draw1(){
   s+=`<rect x="0" y="${G}" width="600" height="70" fill="#e9efe2"/><line x1="0" y1="${G}" x2="600" y2="${G}" stroke="#7a8a6a" stroke-width="2"/>`;
   s+=`<rect x="${x0}" y="${G-6}" width="${x1-x0}" height="6" fill="#3b4252"/>`;
   s+=`<text x="300" y="${G+24}" text-anchor="middle" font-size="13" fill="#3b4252">surface S = ${fmt(S,1).replace(',0','')} m²</text>`;
-  // rayons sur toute la surface
-  const L=240;
-  for(let x=x0+6;x<=x1-4;x+=14){ s+=`<line x1="${x-L*sa}" y1="${G-6-L*ca}" x2="${x}" y2="${G-6}" stroke="#f2b632" stroke-width="1.2" opacity=".55"/>`; }
-  // faisceau de 1 m²
+  // direction vers le Soleil et distance jusqu'au bord du cadre
+  const xm=(x0+x1)/2, tb=Math.min(sa>1e-6?xm/sa:1e9,(G-6)/ca);
+  const dSun=Math.max(120,tb-45), Rs=420, LONG=1600;
+  // rayons sur toute la surface (ils partent du Soleil, hors du cadre)
+  for(let x=x0+6;x<=x1-4;x+=14){ s+=`<line x1="${x-LONG*sa}" y1="${G-6-LONG*ca}" x2="${x}" y2="${G-6}" stroke="#f2b632" stroke-width="1.2" opacity=".55"/>`; }
+  // faisceau de 1 m² : bande de largeur constante, extrémité lointaine perpendiculaire aux rayons
   const fa=x0, fb=x0+U/ca;
-  const Lb=210;
-  s+=`<polygon points="${fa},${G-6} ${fb},${G-6} ${fb-Lb*sa},${G-6-Lb*ca} ${fa-Lb*sa},${G-6-Lb*ca}" fill="#e0662f" opacity=".28" stroke="#e0662f"/>`;
-  for(const k of [0.25,0.5,0.75]){ const x=fa+(fb-fa)*k; s+=`<line x1="${x-Lb*sa}" y1="${G-6-Lb*ca}" x2="${x}" y2="${G-8}" stroke="#e0662f" stroke-width="1.6" marker-end="url(#ah)"/>`; }
-  // section 1 m² (perpendiculaire aux rayons)
-  const mx=fa-Lb*0.55*sa, my=G-6-Lb*0.55*ca, px=ca, py=-sa;
+  s+=`<polygon points="${fa},${G-6} ${fb},${G-6} ${fb-LONG*sa},${G-6-LONG*ca} ${fa-LONG*sa},${G-6-LONG*ca}" fill="#e0662f" opacity=".28" stroke="#e0662f"/>`;
+  const tA=Math.min(dSun-20,(G-6)/ca*0.9);
+  for(const k of [0.25,0.5,0.75]){ const x=fa+(fb-fa)*k; s+=`<line x1="${x-tA*sa}" y1="${G-6-tA*ca}" x2="${x}" y2="${G-8}" stroke="#e0662f" stroke-width="1.6" marker-end="url(#ah)"/>`; }
+  // section 1 m² (perpendiculaire aux rayons), toujours à l'intérieur du faisceau
+  const tS=Math.min(dSun*0.55,170), mx=fa-tS*sa, my=G-6-tS*ca, px=ca, py=-sa;
   s+=`<line x1="${mx}" y1="${my}" x2="${mx+U*px}" y2="${my+U*py}" stroke="#7a2f10" stroke-width="2.5"/>`;
-  s+=`<text x="${mx+U*px/2-18*ca}" y="${my+U*py/2-10}" font-size="13" fill="#7a2f10" text-anchor="end">section 1 m²</text>`;
+  s+= a<25 ? `<text x="${mx-8}" y="${my+4}" font-size="13" fill="#7a2f10" text-anchor="end">section 1 m²</text>` : `<text x="${mx+U*px+6}" y="${my+U*py-2}" font-size="13" fill="#7a2f10">section 1 m²</text>`;
   // empreinte
-  s+=`<line x1="${fa}" y1="${G+40}" x2="${fb}" y2="${G+40}" stroke="#7a2f10" stroke-width="2"/><line x1="${fa}" y1="${G+34}" x2="${fa}" y2="${G+46}" stroke="#7a2f10" stroke-width="2"/><line x1="${fb}" y1="${G+34}" x2="${fb}" y2="${G+46}" stroke="#7a2f10" stroke-width="2"/>`;
-  s+=`<text x="${(fa+fb)/2}" y="${G+60}" text-anchor="middle" font-size="12.5" fill="#7a2f10">surface éclairée par le faisceau : ${fmt(1/ca,2)} m²</text>`;
+  const fbv=Math.min(fb,598);
+  s+=`<line x1="${fa}" y1="${G+40}" x2="${fbv}" y2="${G+40}" stroke="#7a2f10" stroke-width="2"/><line x1="${fa}" y1="${G+34}" x2="${fa}" y2="${G+46}" stroke="#7a2f10" stroke-width="2"/>`+(fb<598?`<line x1="${fb}" y1="${G+34}" x2="${fb}" y2="${G+46}" stroke="#7a2f10" stroke-width="2"/>`:'');
+  s+=`<text x="${Math.min((fa+fb)/2,440)}" y="${G+60}" text-anchor="middle" font-size="12.5" fill="#7a2f10">surface éclairée par le faisceau : ${fmt(1/ca,2)} m²</text>`;
   // normale et angle
-  const nx=fb-10;
-  s+=`<line x1="${nx}" y1="${G-6}" x2="${nx}" y2="${G-150}" stroke="#2f5bd3" stroke-dasharray="5 4"/><text x="${nx+6}" y="${G-140}" font-size="12" fill="#2f5bd3">normale</text>`;
+  const nx=Math.min(fb-10,560);
+  s+=`<line x1="${nx}" y1="${G-6}" x2="${nx}" y2="${G-150}" stroke="#2f5bd3" stroke-dasharray="5 4"/><text x="${nx>520?nx-6:nx+6}" y="${G-140}" font-size="12" fill="#2f5bd3" text-anchor="${nx>520?'end':'start'}">normale</text>`;
   if(a>0){ const r=55; s+=`<path d="M${nx} ${G-6-r} A${r} ${r} 0 0 0 ${nx-r*sa} ${G-6-r*ca}" fill="none" stroke="#2f5bd3" stroke-width="1.5"/><text x="${nx-r*Math.sin(a*RAD/2)-6}" y="${G-6-r*Math.cos(a*RAD/2)-6}" font-size="14" fill="#2f5bd3" text-anchor="end">α</text>`; }
-  // soleil
-  s+=`<circle cx="${Math.max(30,300-260*sa)}" cy="${Math.max(26,G-6-280*ca)}" r="18" fill="#f2b632"/>`;
+  // Soleil : très gros, presque entièrement hors du cadre (on n'en voit qu'un arc)
+  const sx=xm-(dSun+Rs)*sa, sy=G-6-(dSun+Rs)*ca;
+  s+=`<clipPath id="ciel1"><rect x="0" y="0" width="600" height="${G}"/></clipPath><g clip-path="url(#ciel1)"><circle cx="${sx}" cy="${sy}" r="${Rs+18}" fill="#f2b632" opacity=".25"/><circle cx="${sx}" cy="${sy}" r="${Rs}" fill="#f2b632"/><circle cx="${sx}" cy="${sy}" r="${Rs-6}" fill="#f7c948"/></g>`;
   $('sv1').innerHTML=s;
   $('r1a').textContent=fmt(1/ca,2)+' m²';
   $('r1b').textContent=fmt(P0*ca,0)+' W/m²';
