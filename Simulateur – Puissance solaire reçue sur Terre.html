@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur – Puissance solaire reçue sur Terre</title>
+<style>
+  :root{--ink:#1d2433;--muted:#5b6475;--line:#d9dee7;--bg:#f6f7fa;--accent:#2f5bd3;--ok:#1f8a4c;--warn:#b4541a;--sun:#f2b632;--ray:#e0662f}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.45}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:16px 24px}
+  header h1{margin:0;font-size:1.35rem;font-weight:600}
+  header p{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+  nav{display:flex;gap:6px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  nav button{border:0;background:none;padding:12px 14px;font:inherit;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer}
+  nav button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+  main{max-width:1200px;margin:0 auto;padding:20px 24px 40px}
+  .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card+.card{margin-top:18px}
+  .card h2{font-size:1.02rem;margin:0 0 10px;font-weight:600}
+  .card h3{font-size:.9rem;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  svg{display:block;width:100%;height:auto}
+  .row{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
+  .row label{flex:0 0 190px;font-size:.93rem}
+  .row input[type=range]{flex:1;min-width:140px}
+  .val{font-family:ui-monospace,Consolas,monospace;min-width:80px;text-align:right}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  button.b{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;font:inherit;font-size:.9rem;cursor:pointer;color:var(--ink)}
+  button.b:hover{border-color:var(--accent)}
+  button.b.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .readout{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:.95rem}
+  .readout .v{font-family:ui-monospace,Consolas,monospace;text-align:right}
+  .big{font-size:1.25rem;color:var(--accent)}
+  table.t{width:100%;border-collapse:collapse;font-size:.9rem}
+  table.t th,table.t td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}
+  table.t th{color:var(--muted);font-weight:600}
+  table.t td:first-child,table.t th:first-child{text-align:left}
+  canvas{width:100%;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .hint{font-size:.88rem;color:var(--muted)}
+  .note{font-size:.85rem;color:var(--muted);margin-top:8px}
+  .good{color:var(--ok)} .bad{color:var(--warn)}
+  select,input[type=text]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulateur – Puissance solaire reçue sur Terre</h1>
+  <p>Enseignement scientifique, 1re · Thème 2.1 « Le rayonnement solaire »</p>
+</header>
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="p1">1 · Surface et inclinaison</button>
+  <button role="tab" aria-selected="false" data-tab="p2">2 · Heure, saison, latitude</button>
+  <button role="tab" aria-selected="false" data-tab="p3">3 · Saisons et températures</button>
+</nav>
+<main>
+
+<!-- =============== ONGLET 1 =============== -->
+<section id="p1">
+  <div class="grid">
+    <div class="card">
+      <h2>Un faisceau de rayons solaires arrive sur une surface</h2>
+      <svg id="sv1" viewBox="0 0 600 360" aria-label="Faisceau solaire sur une surface"></svg>
+      <p class="note">Le faisceau orange a une section de 1 m² et transporte 1 000 W (puissance reçue par une surface perpendiculaire aux rayons). Les dimensions sont représentées en coupe.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Réglages</h2>
+        <div class="row"><label>Angle α entre les rayons et la normale</label><input type="range" id="alpha" min="0" max="80" step="1" value="0"><span class="val" id="alphaV">0°</span></div>
+        <div class="row"><label>Aire de la surface S</label><input type="range" id="aire" min="1" max="5" step="0.5" value="2"><span class="val" id="aireV">2 m²</span></div>
+      </div>
+      <div class="card">
+        <h2>Mesures</h2>
+        <div class="readout">
+          <span>Surface éclairée par le faisceau de 1 m²</span><span class="v" id="r1a"></span>
+          <span>Puissance reçue par mètre carré</span><span class="v big" id="r1b"></span>
+          <span>Puissance totale reçue par la surface S</span><span class="v big" id="r1c"></span>
+        </div>
+        <div class="btns" style="margin-top:12px"><button class="b primary" id="note1">Noter cette mesure</button><button class="b" id="clear1">Effacer le tableau</button></div>
+        <table class="t" style="margin-top:10px"><thead><tr><th>α (°)</th><th>S (m²)</th><th>P par m² (W/m²)</th><th>P totale (W)</th></tr></thead><tbody id="tab1"></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============== ONGLET 2 =============== -->
+<section id="p2" hidden>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>1. Vue de dessus : la Terre tourne autour du Soleil en 1 an</h2>
+        <svg id="svTop" viewBox="0 0 600 365" aria-label="Orbite de la Terre vue de dessus"></svg>
+        <p class="note">On regarde depuis le dessus. La moitié de la Terre tournée vers le Soleil est éclairée (jour), l'autre moitié est dans la nuit. Comme l'axe est penché, le pôle Nord (point blanc) n'est pas au centre du disque : en juin il est du côté éclairé, en décembre du côté nuit. La distance Terre-Soleil varie très peu : ce n'est pas elle qui fait les saisons.</p>
+      </div>
+      <div class="card">
+        <h2>2. Vue de côté : l'axe de la Terre est incliné</h2>
+        <svg id="svSide" viewBox="0 0 600 330" aria-label="La Terre vue de côté avec son axe incliné"></svg>
+        <p class="note">On regarde la Terre de côté, le Soleil à gauche. L'axe des pôles est incliné de 23,4° et garde toujours la même direction dans l'espace : selon la position de la Terre sur son orbite, l'hémisphère Nord est penché vers le Soleil (été) ou à l'opposé (hiver). Le point rouge tourne avec la Terre sur son cercle de latitude : partie jaune = jour, partie grise = nuit ; en pointillés, la moitié cachée derrière la Terre.</p>
+      </div>
+      <div class="card">
+        <h2>3. Vue depuis le pôle : la Terre tourne sur elle-même en 24 h</h2>
+        <svg id="svPole" viewBox="0 0 600 300" aria-label="La Terre vue depuis le pôle"></svg>
+        <p class="note">Le lieu choisi (point rouge) fait un tour complet en 24 h sur son cercle de latitude. La partie jaune du cercle est éclairée (jour), la partie grise est dans la nuit : la longueur de la partie jaune donne la durée du jour.</p>
+      </div>
+      <div class="card">
+        <h2>4. Au sol, au lieu choisi, à l'heure choisie</h2>
+        <svg id="sv2b" viewBox="0 0 600 230" aria-label="Rayons solaires arrivant sur le sol"></svg>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="position:sticky;top:8px">
+        <h2>Réglages</h2>
+        <div class="row"><label>Latitude du lieu</label><input type="range" id="lat" min="-90" max="90" step="0.5" value="47"><span class="val" id="latV"></span></div>
+        <div class="btns" id="latBtns">
+          <button class="b" data-l="90">Pôle Nord</button><button class="b" data-l="67.3">Bodø (Norvège)</button><button class="b" data-l="47">Nevers</button><button class="b" data-l="43.4">Marseille</button><button class="b" data-l="23.4">Tropique du Cancer</button><button class="b" data-l="5.3">Abidjan</button><button class="b" data-l="0">Équateur</button>
+        </div>
+        <div class="row"><label>Date</label><input type="range" id="jour" min="1" max="365" step="1" value="172"><span class="val" id="jourV" style="min-width:110px"></span></div>
+        <div class="btns" id="dateBtns">
+          <button class="b" data-j="355">21 décembre</button><button class="b" data-j="80">20 mars</button><button class="b" data-j="172">21 juin</button><button class="b" data-j="266">23 septembre</button>
+        </div>
+        <div class="row"><label>Heure solaire</label><input type="range" id="heure" min="0" max="24" step="0.01" value="12"><span class="val" id="heureV"></span></div>
+        <h3>Animations</h3>
+        <div class="btns">
+          <button class="b" id="playRot">▶ Rotation : une journée</button>
+          <button class="b" id="playRev">▶ Révolution : une année</button>
+          <button class="b" id="stopAnim">■ Arrêter</button>
+        </div>
+        <h3>Mesures</h3>
+        <div class="readout">
+          <span>Hauteur du Soleil au-dessus de l'horizon</span><span class="v" id="r2h"></span>
+          <span>Angle α entre les rayons et la normale au sol</span><span class="v" id="r2a"></span>
+          <span>Puissance reçue par mètre carré</span><span class="v big" id="r2p"></span>
+          <span>Durée du jour</span><span class="v" id="r2d"></span>
+          <span>Énergie reçue sur la journée</span><span class="v" id="r2e"></span>
+          <span>Puissance moyenne sur 24 h</span><span class="v" id="r2m"></span>
+        </div>
+        <h3>Puissance reçue au cours de la journée</h3>
+        <canvas id="cvDay" height="160"></canvas>
+        <h3>Puissance moyenne reçue au cours de l'année</h3>
+        <canvas id="cvYear" height="160"></canvas>
+        <p class="note">Modèle simplifié : par ciel clair, un faisceau perpendiculaire apporte 1 000 W/m² au sol. On ne tient pas compte des nuages ni de l'épaisseur d'atmosphère traversée.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============== ONGLET 3 =============== -->
+<section id="p3" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2>Températures moyennes mensuelles et puissance solaire reçue</h2>
+      <div class="row"><label>Ville</label>
+        <select id="ville"><option value="nevers">Nevers-Marzy (47,0° N)</option><option value="bodo">Bodø, Norvège (67,3° N)</option><option value="marseille">Marignane – Marseille (43,4° N)</option><option value="abidjan">Abidjan, Côte d’Ivoire (5,3° N)</option></select>
+      </div>
+      <div class="row"><label>Données de température</label>
+        <select id="serie"></select>
+      </div>
+      <div class="row"><label style="min-width:auto;flex:auto"><input type="checkbox" id="showN"> Comparer avec les normales 1991-2020 (trait gris)</label></div>
+      <div class="row"><label style="min-width:auto;flex:auto"><input type="checkbox" id="showP" checked> Afficher la puissance solaire moyenne</label></div>
+      <canvas id="cvT" height="320"></canvas>
+      <p class="note" id="legT"></p>
+      <div class="card" style="margin-top:12px;background:#f6f7fa">
+        <h2>Qu'est-ce qu'une normale de saison ?</h2>
+        <p style="margin:0;font-size:.93rem">Une normale climatique est une moyenne calculée sur 30 années de mesures. Par exemple, la normale 1991-2020 de juillet à Nevers est la moyenne des 30 températures moyennes de juillet mesurées de 1991 à 2020. Elle représente le temps « habituel » d'un lieu, et sert de référence : quand la météo annonce « 3 °C au-dessus des normales de saison », elle compare la température du jour à cette moyenne. Une année donnée peut être plus chaude ou plus froide que la normale. Les normales sont recalculées tous les 10 ans : comparer les normales 1981-2010 et 1991-2020 montre le réchauffement récent.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Données</h2>
+        <table class="t"><thead><tr><th>Mois</th><th>T moyenne (°C)</th><th>P moyenne (W/m²)</th></tr></thead><tbody id="tab3"></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Ma moyenne annuelle</h2>
+        <p class="hint" style="margin-top:0">Calculez la température moyenne annuelle (ville et données sélectionnées) à partir des 12 valeurs mensuelles.</p>
+        <div class="row"><input type="text" id="moy" placeholder="ex. 12,3" style="width:110px"> <span>°C</span> <button class="b primary" id="checkMoy">Vérifier</button></div>
+        <div id="resMoy" class="hint"></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(v,d=0)=>v.toFixed(d).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const RAD=Math.PI/180, P0=1000;
+
+/* ---------- onglets ---------- */
+document.querySelectorAll('nav [role=tab]').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('nav [role=tab]').forEach(x=>x.setAttribute('aria-selected',x===t));
+  ['p1','p2','p3'].forEach(id=>$(id).hidden=t.dataset.tab!==id);
+  if(t.dataset.tab==='p2') draw2(); if(t.dataset.tab==='p3') draw3();
+});
+
+/* =================== ONGLET 1 =================== */
+function rayArrowDefs(){return '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9z" fill="#e0662f"/></marker></defs>';}
+function draw1(){
+  const a=+$('alpha').value, S=+$('aire').value, ca=Math.cos(a*RAD), sa=Math.sin(a*RAD);
+  $('alphaV').textContent=a+'°'; $('aireV').textContent=fmt(S,1).replace(',0','')+' m²';
+  const G=290, U=70, x0=300-S*U/2, x1=300+S*U/2;
+  let s=rayArrowDefs();
+  s+=`<rect x="0" y="${G}" width="600" height="70" fill="#e9efe2"/><line x1="0" y1="${G}" x2="600" y2="${G}" stroke="#7a8a6a" stroke-width="2"/>`;
+  s+=`<rect x="${x0}" y="${G-6}" width="${x1-x0}" height="6" fill="#3b4252"/>`;
+  s+=`<text x="300" y="${G+24}" text-anchor="middle" font-size="13" fill="#3b4252">surface S = ${fmt(S,1).replace(',0','')} m²</text>`;
+  // rayons sur toute la surface
+  const L=240;
+  for(let x=x0+6;x<=x1-4;x+=14){ s+=`<line x1="${x-L*sa}" y1="${G-6-L*ca}" x2="${x}" y2="${G-6}" stroke="#f2b632" stroke-width="1.2" opacity=".55"/>`; }
+  // faisceau de 1 m²
+  const fa=x0, fb=x0+U/ca;
+  const Lb=210;
+  s+=`<polygon points="${fa},${G-6} ${fb},${G-6} ${fb-Lb*sa},${G-6-Lb*ca} ${fa-Lb*sa},${G-6-Lb*ca}" fill="#e0662f" opacity=".28" stroke="#e0662f"/>`;
+  for(const k of [0.25,0.5,0.75]){ const x=fa+(fb-fa)*k; s+=`<line x1="${x-Lb*sa}" y1="${G-6-Lb*ca}" x2="${x}" y2="${G-8}" stroke="#e0662f" stroke-width="1.6" marker-end="url(#ah)"/>`; }
+  // section 1 m² (perpendiculaire aux rayons)
+  const mx=fa-Lb*0.55*sa, my=G-6-Lb*0.55*ca, px=ca, py=-sa;
+  s+=`<line x1="${mx}" y1="${my}" x2="${mx+U*px}" y2="${my+U*py}" stroke="#7a2f10" stroke-width="2.5"/>`;
+  s+=`<text x="${mx+U*px/2-18*ca}" y="${my+U*py/2-10}" font-size="13" fill="#7a2f10" text-anchor="end">section 1 m²</text>`;
+  // empreinte
+  s+=`<line x1="${fa}" y1="${G+40}" x2="${fb}" y2="${G+40}" stroke="#7a2f10" stroke-width="2"/><line x1="${fa}" y1="${G+34}" x2="${fa}" y2="${G+46}" stroke="#7a2f10" stroke-width="2"/><line x1="${fb}" y1="${G+34}" x2="${fb}" y2="${G+46}" stroke="#7a2f10" stroke-width="2"/>`;
+  s+=`<text x="${(fa+fb)/2}" y="${G+60}" text-anchor="middle" font-size="12.5" fill="#7a2f10">surface éclairée par le faisceau : ${fmt(1/ca,2)} m²</text>`;
+  // normale et angle
+  const nx=fb-10;
+  s+=`<line x1="${nx}" y1="${G-6}" x2="${nx}" y2="${G-150}" stroke="#2f5bd3" stroke-dasharray="5 4"/><text x="${nx+6}" y="${G-140}" font-size="12" fill="#2f5bd3">normale</text>`;
+  if(a>0){ const r=55; s+=`<path d="M${nx} ${G-6-r} A${r} ${r} 0 0 0 ${nx-r*sa} ${G-6-r*ca}" fill="none" stroke="#2f5bd3" stroke-width="1.5"/><text x="${nx-r*Math.sin(a*RAD/2)-6}" y="${G-6-r*Math.cos(a*RAD/2)-6}" font-size="14" fill="#2f5bd3" text-anchor="end">α</text>`; }
+  // soleil
+  s+=`<circle cx="${Math.max(30,300-260*sa)}" cy="${Math.max(26,G-6-280*ca)}" r="18" fill="#f2b632"/>`;
+  $('sv1').innerHTML=s;
+  $('r1a').textContent=fmt(1/ca,2)+' m²';
+  $('r1b').textContent=fmt(P0*ca,0)+' W/m²';
+  $('r1c').textContent=fmt(P0*ca*S,0)+' W';
+}
+$('alpha').oninput=draw1; $('aire').oninput=draw1;
+$('note1').onclick=()=>{ const a=+$('alpha').value,S=+$('aire').value,ca=Math.cos(a*RAD);
+  $('tab1').insertAdjacentHTML('beforeend',`<tr><td>${a}</td><td>${fmt(S,1).replace(',0','')}</td><td>${fmt(P0*ca,0)}</td><td>${fmt(P0*ca*S,0)}</td></tr>`); };
+$('clear1').onclick=()=>$('tab1').innerHTML='';
+draw1();
+
+/* =================== MODÈLE SOLAIRE =================== */
+const MOIS=['janv.','févr.','mars','avril','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const DEBUT=[1,32,60,91,121,152,182,213,244,274,305,335];
+function decl(N){ return -23.44*Math.cos(2*Math.PI*(N+10)/365); }
+function sinH(phi,delta,h){ return Math.sin(phi*RAD)*Math.sin(delta*RAD)+Math.cos(phi*RAD)*Math.cos(delta*RAD)*Math.cos(15*(h-12)*RAD); }
+function power(phi,N,h){ const s=sinH(phi,decl(N),h); return s>0?P0*s:0; }
+function dayStats(phi,N){ let E=0,dl=0; const dt=0.05; for(let h=dt/2;h<24;h+=dt){ const p=power(phi,N,h); E+=p*dt; if(p>0) dl+=dt; } return {E:E/1000, mean:E/24, dl}; }
+function dateTxt(N){ let m=11; while(DEBUT[m]>N) m--; return (N-DEBUT[m]+1)+' '+MOIS[m].replace('.',''); }
+
+/* =================== ONGLET 2 =================== */
+const ST={phi:47,N:172,h:12};   // état réel (non arrondi par les curseurs)
+let anim=null;
+function hhmm(h){ const H=Math.floor(h+1e-9)%24, M=Math.floor((h-Math.floor(h+1e-9))*60+1e-6); return H+' h '+String(M).padStart(2,'0'); }
+function halfDisk(cx,cy,r,ang){ let p=[]; for(let k=0;k<=36;k++){ const a=ang-Math.PI/2+Math.PI*k/36; p.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)); } return p.join(' '); }
+
+function drawTop(){
+  const cx=300, cy=185, R=115, N=ST.N;
+  // juin à droite, sept. en haut, déc. à gauche, mars en bas (sens inverse des aiguilles d'une montre)
+  const ang=d=>2*Math.PI*(d-172)/365;
+  let s='<rect width="600" height="365" fill="#1f2a44"/>';
+  s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#5b6b8c" stroke-dasharray="5 5"/>`;
+  // flèche du sens de révolution
+  const aa=ang(205), ab=ang(230);
+  s+=`<path d="M${cx+(R+18)*Math.cos(aa)} ${cy-(R+18)*Math.sin(aa)} A${R+18} ${R+18} 0 0 0 ${cx+(R+18)*Math.cos(ab)} ${cy-(R+18)*Math.sin(ab)}" fill="none" stroke="#cdd5e1" stroke-width="1.5" marker-end="url(#ahw)"/>`;
+  for(const [d,t] of [[172,'21 juin'],[266,'23 sept.'],[355,'21 déc.'],[80,'20 mars']]){
+    const a=ang(d), x=cx+R*Math.cos(a), y=cy-R*Math.sin(a);
+    const lx=cx+(R+48)*Math.cos(a), ly=cy-(R+20)*Math.sin(a)+4;
+    s+=`<circle cx="${x}" cy="${y}" r="3" fill="#8ea0c4"/><text x="${lx}" y="${ly}" font-size="12" fill="#cdd5e1" text-anchor="middle">${t}</text>`;
+  }
+  s+=`<circle cx="${cx}" cy="${cy}" r="30" fill="#f2b632"/><text x="${cx}" y="${cy+4}" font-size="12" fill="#1f2a44" text-anchor="middle">Soleil</text>`;
+  const a=ang(N), ex=cx+R*Math.cos(a), ey=cy-R*Math.sin(a), r=22;
+  s+=`<circle cx="${ex}" cy="${ey}" r="${r}" fill="#0d1526" stroke="#8ea0c4"/>`;
+  s+=`<polygon points="${halfDisk(ex,ey,r,Math.atan2(cy-ey,cx-ex))}" fill="#5aa0e6"/>`;
+  // le pôle Nord, vu de dessus, est décalé dans la direction (fixe) vers laquelle l'axe penche
+  const px=ex-r*Math.sin(23.4*RAD);
+  s+=`<line x1="${ex}" y1="${ey}" x2="${px}" y2="${ey}" stroke="#fff" stroke-width="1.5"/><circle cx="${px}" cy="${ey}" r="3" fill="#fff"/>`;
+  s+=`<text x="588" y="352" font-size="11" fill="#cdd5e1" text-anchor="end">l\u2019axe penche toujours du même côté (vers la gauche du schéma)</text>`;
+  s+=`<text x="12" y="20" font-size="12" fill="#cdd5e1">${dateTxt(Math.round(N))} · point blanc : pôle Nord, ${decl(N)>1?'dans la partie éclairée (jour polaire)':decl(N)<-1?'dans la nuit (nuit polaire)':'sur la limite jour/nuit'}</text>`;
+  s='<defs><marker id="ahw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9z" fill="#cdd5e1"/></marker></defs>'+s;
+  $('svTop').innerHTML=s;
+}
+
+function drawSide(){
+  const phi=ST.phi, d=decl(ST.N), cx=380, cy=165, R=120; let s=rayArrowDefs();
+  s+='<rect width="600" height="330" fill="#1f2a44"/>';
+  s+=`<circle cx="-60" cy="165" r="120" fill="#f2b632"/><text x="30" y="170" font-size="14" fill="#1f2a44" text-anchor="middle">Soleil</text>`;
+  for(let y=50;y<=280;y+=23) s+=`<line x1="70" y1="${y}" x2="${cx-Math.sqrt(Math.max(0,R*R-(y-cy)**2))-3}" y2="${y}" stroke="#f2b632" stroke-width="1.2" opacity=".6" marker-end="url(#ah)"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#5aa0e6"/>`;
+  s+=`<path d="M${cx} ${cy-R} A${R} ${R} 0 0 1 ${cx} ${cy+R} Z" fill="#0d1526" opacity=".6"/>`;
+  s+=`<text x="${cx-60}" y="${cy+R-14}" font-size="12" fill="#fff" text-anchor="middle">jour</text><text x="${cx+60}" y="${cy+R-14}" font-size="12" fill="#fff" text-anchor="middle">nuit</text>`;
+  const P=th=>[cx+R*Math.cos(th*RAD), cy-R*Math.sin(th*RAD)];
+  const [nx,ny]=P(90+d),[sx,sy]=P(270+d);
+  s+=`<line x1="${(sx-cx)*1.25+cx}" y1="${(sy-cy)*1.25+cy}" x2="${(nx-cx)*1.25+cx}" y2="${(ny-cy)*1.25+cy}" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  s+=`<text x="${(nx-cx)*1.3+cx+30}" y="${(ny-cy)*1.3+cy+2}" font-size="12" fill="#fff" text-anchor="middle">pôle Nord</text>`;
+  // verticale de référence pour lire l'inclinaison
+  s+=`<line x1="${cx}" y1="${cy-R-28}" x2="${cx}" y2="${cy-R-2}" stroke="#9fb0cf" stroke-width="1"/>`;
+  const [e1x,e1y]=P(180+d),[e2x,e2y]=P(d);
+  s+=`<line x1="${e1x}" y1="${e1y}" x2="${e2x}" y2="${e2y}" stroke="#fff" stroke-width="1" opacity=".7"/><text x="${e2x+6}" y="${e2y+4}" font-size="11" fill="#fff">équateur</text>`;
+  const [l1x,l1y]=P(180+d-phi),[l2x,l2y]=P(d+phi);
+  // cercle de latitude vu de côté (ellipse aplatie) : jaune = jour, gris = nuit ; moitié arrière en pointillés
+  const mx=(l1x+l2x)/2, my=(l1y+l2y)/2, ux=(l1x-l2x)/2, uy=(l1y-l2y)/2, a=Math.hypot(ux,uy);
+  const nX=(nx-cx)/R, nY=(ny-cy)/R, b=0.2*a, wx=-nX*b, wy=-nY*b;
+  const E=t=>[mx+ux*Math.cos(t*RAD)+wx*Math.sin(t*RAD), my+uy*Math.cos(t*RAD)+wy*Math.sin(t*RAD)];
+  const lit=t=>sinH(phi,d,12+t/15)>0;
+  s+=`<clipPath id="clipG"><circle cx="${cx}" cy="${cy}" r="${R+1.5}"/></clipPath><g clip-path="url(#clipG)">`;
+  if(a>1) for(let t=-180;t<180;t+=6){ const [x1,y1]=E(t),[x2,y2]=E(t+6), tm=t+3, front=Math.sin(tm*RAD)>0;
+    s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${lit(tm)?'#ffd66b':'#8a93a6'}" stroke-width="${front?3:1.5}" ${front?'':'stroke-dasharray="3 3"'} stroke-linecap="round"/>`; }
+  s+='</g>';
+  const z=phi-d, tH=15*(ST.h-12), [px,py]=E(tH), behind=Math.sin(tH*RAD)<-1e-6;
+  s+=`<circle cx="${px}" cy="${py}" r="${behind?5:7}" fill="#e0662f" stroke="#fff" stroke-width="1.5" opacity="${behind?0.55:1}"/>`;
+  s+=`<text x="70" y="301" font-size="12" fill="#fff">point rouge : lieu choisi à ${hhmm(ST.h)}${behind?' (face cachée)':''} · ${lit(tH)?'jour':'nuit'}</text>`;
+  const msg = d>1 ? 'hémisphère Nord penché vers le Soleil' : d<-1 ? 'hémisphère Nord penché à l’opposé du Soleil' : 'aucun hémisphère penché vers le Soleil (équinoxe)';
+  s+=`<text x="300" y="320" font-size="12" fill="#cdd5e1" text-anchor="middle">${dateTxt(Math.round(ST.N))} : ${msg} · à midi, α = ${Math.abs(z)<90?fmt(Math.abs(z),1)+'°':'Soleil sous l’horizon'}</text>`;
+  $('svSide').innerHTML=s;
+}
+
+function drawPole(){
+  // vue depuis le pôle du même hémisphère que le lieu ; Soleil à gauche
+  const south=ST.phi<0, phi=Math.abs(ST.phi), d=south?-decl(ST.N):decl(ST.N);
+  const cx=330, cy=150, R=120; let s=rayArrowDefs();
+  s+='<rect width="600" height="300" fill="#1f2a44"/>';
+  for(let y=40;y<=260;y+=22) s+=`<line x1="20" y1="${y}" x2="${cx-Math.sqrt(Math.max(0,R*R-(y-cy)**2))-3}" y2="${y}" stroke="#f2b632" stroke-width="1.2" opacity=".55" marker-end="url(#ah)"/>`;
+  s+=`<text x="40" y="22" font-size="12" fill="#f2b632">rayons du Soleil</text>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#5aa0e6"/>`;
+  // zone de nuit exacte (projection vue du pôle)
+  const H0=f=>{ const x=-Math.tan(f*RAD)*Math.tan(d*RAD); return x<=-1?180:x>=1?0:Math.acos(x)/RAD; };
+  const pt=(rho,th)=>(cx+rho*Math.cos(th*RAD)).toFixed(1)+','+(cy-rho*Math.sin(th*RAD)).toFixed(1);
+  let A=[],B=[];
+  for(let f=0;f<=89.9;f+=0.5){ const rho=R*Math.cos(f*RAD), h0=H0(f); A.push(pt(rho,180+h0)); B.unshift(pt(rho,180-h0)); }
+  let C=[]; for(let th=90;th>=-90;th-=3) C.push(pt(R,th));
+  s+=`<polygon points="${A.concat(B,C).join(' ')}" fill="#0d1526" opacity=".6"/>`;
+  // cercle de latitude du lieu : jour en jaune, nuit en gris
+  const rho=R*Math.cos(phi*RAD), h0=H0(phi);
+  if(rho>2){
+    s+=`<circle cx="${cx}" cy="${cy}" r="${rho}" fill="none" stroke="#8a93a6" stroke-width="4"/>`;
+    if(h0>0){ const t1=180-h0, t2=180+h0, large=(2*h0>180)?1:0;
+      if(h0>=179.9) s+=`<circle cx="${cx}" cy="${cy}" r="${rho}" fill="none" stroke="#ffd66b" stroke-width="4"/>`;
+      else s+=`<path d="M${pt(rho,t1).replace(',',' ')} A${rho} ${rho} 0 ${large} 0 ${pt(rho,t2).replace(',',' ')}" fill="none" stroke="#ffd66b" stroke-width="4"/>`; }
+  }
+  s+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#fff"/><text x="${cx+6}" y="${cy-6}" font-size="11" fill="#fff">pôle ${south?'Sud':'Nord'}</text>`;
+  // lieu : midi face au Soleil (à gauche), rotation dans le sens inverse des aiguilles d'une montre
+  const th=180+15*(ST.h-12), sgn=south?-1:1;
+  const lx=cx+rho*Math.cos(sgn*th*RAD), ly=cy-rho*Math.sin(sgn*th*RAD);
+  s+=`<circle cx="${lx}" cy="${ly}" r="7" fill="#e0662f" stroke="#fff" stroke-width="2"/>`;
+  // flèche du sens de rotation
+  const r2=R+14, a1=200, a2=235;
+  s+=`<defs><marker id="ahw2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9z" fill="#cdd5e1"/></marker></defs>`;
+  const q=t=>[cx+r2*Math.cos(sgn*t*RAD), cy-r2*Math.sin(sgn*t*RAD)];
+  const [ax1,ay1]=q(a1),[ax2,ay2]=q(a2);
+  s+=`<path d="M${ax1} ${ay1} A${r2} ${r2} 0 0 ${south?1:0} ${ax2} ${ay2}" fill="none" stroke="#cdd5e1" stroke-width="1.5" marker-end="url(#ahw2)"/>`;
+  s+=`<text x="472" y="40" font-size="12" fill="#fff">Vu du pôle ${south?'Sud':'Nord'}</text>`;
+  s+=`<text x="472" y="62" font-size="12" fill="#ffd66b">jaune : jour</text><text x="472" y="80" font-size="12" fill="#c4cad6">gris : nuit</text>`;
+  s+=`<text x="472" y="104" font-size="12" fill="#fff">lieu : ${hhmm(ST.h)}</text>`;
+  s+=`<text x="${cx-R+6}" y="${cy+4}" font-size="11" fill="#1f2a44">midi</text><text x="${cx+R-6}" y="${cy+4}" font-size="11" fill="#fff" text-anchor="end">minuit</text>`;
+  $('svPole').innerHTML=s;
+}
+
+function drawGround(){
+  const sh=sinH(ST.phi,decl(ST.N),ST.h), H=Math.asin(Math.max(-1,Math.min(1,sh)))/RAD, a=90-H;
+  let t=rayArrowDefs(); const G=170;
+  t+=`<rect x="0" y="0" width="600" height="${G}" fill="${H>0?'#dfeefc':'#28324a'}"/><rect x="0" y="${G}" width="600" height="60" fill="#e9efe2"/><line x1="0" y1="${G}" x2="600" y2="${G}" stroke="#7a8a6a" stroke-width="2"/>`;
+  if(H>0){
+    const ca=Math.cos(a*RAD), sa=Math.sin(a*RAD), U=60, fa=300-U/(2*ca), fb=300+U/(2*ca), Lb=150;
+    t+=`<polygon points="${fa},${G} ${fb},${G} ${fb-Lb*sa},${G-Lb*ca} ${fa-Lb*sa},${G-Lb*ca}" fill="#e0662f" opacity=".28" stroke="#e0662f"/>`;
+    for(const k of [0.25,0.5,0.75]){ const x=fa+(fb-fa)*k; t+=`<line x1="${x-Lb*sa}" y1="${G-Lb*ca}" x2="${x}" y2="${G-2}" stroke="#e0662f" stroke-width="1.6" marker-end="url(#ah)"/>`; }
+    t+=`<line x1="${fa}" y1="${G+18}" x2="${fb}" y2="${G+18}" stroke="#7a2f10" stroke-width="2"/><text x="300" y="${G+38}" text-anchor="middle" font-size="12.5" fill="#7a2f10">1 m² de faisceau éclaire ${fmt(1/ca,2)} m² de sol</text>`;
+    t+=`<line x1="${Math.min(fb+20,580)}" y1="${G}" x2="${Math.min(fb+20,580)}" y2="${G-120}" stroke="#2f5bd3" stroke-dasharray="5 4"/>`;
+    t+=`<circle cx="${Math.max(24,300-200*sa)}" cy="${Math.max(22,G-200*ca)}" r="16" fill="#f2b632"/>`;
+    t+=`<text x="580" y="24" text-anchor="end" font-size="13" fill="#1d2433">hauteur du Soleil : ${fmt(H,1)}°</text>`;
+  } else t+=`<text x="300" y="90" text-anchor="middle" font-size="16" fill="#fff">Nuit : le Soleil est sous l'horizon</text>`;
+  $('sv2b').innerHTML=t;
+  return {H,a,sh};
+}
+
+function draw2(fromAnim){
+  $('latV').textContent=fmt(Math.abs(ST.phi),1).replace(',0','')+'° '+(ST.phi>=0?'N':'S');
+  $('jourV').textContent=dateTxt(Math.round(ST.N));
+  $('heureV').textContent=hhmm(ST.h);
+  drawTop(); drawSide(); drawPole();
+  const g=drawGround(), st=dayStats(ST.phi,ST.N);
+  $('r2h').textContent=g.H>0?fmt(g.H,1)+'°':'sous l’horizon';
+  $('r2a').textContent=g.H>0?fmt(g.a,1)+'°':'–';
+  $('r2p').textContent=fmt(g.H>0?P0*g.sh:0,0)+' W/m²';
+  $('r2d').textContent=hhmm(Math.min(st.dl,23.999)).replace('23 h 59','24 h 00');
+  $('r2e').textContent=fmt(st.E,2)+' kWh/m²';
+  $('r2m').textContent=fmt(st.mean,0)+' W/m²';
+  drawDay(ST.phi,ST.N,ST.h);
+  if(!fromAnim || anim.kind==='rev') drawYear(ST.phi,ST.N);
+}
+function syncSliders(){ $('lat').value=ST.phi; $('jour').value=Math.round(ST.N); $('heure').value=ST.h; }
+function stopAnim(){ if(anim){ cancelAnimationFrame(anim.id); anim=null; } }
+function runAnim(kind){
+  stopAnim(); let last=performance.now(); anim={kind,id:0};
+  const step=t=>{ const dt=Math.min(0.1,(t-last)/1000); last=t;
+    if(kind==='rot'){ ST.h=(ST.h+dt*3)%24; } else { ST.N=ST.N+dt*24; if(ST.N>=366) ST.N-=365; }
+    syncSliders(); draw2(true); anim.id=requestAnimationFrame(step); };
+  anim.id=requestAnimationFrame(step);
+}
+$('playRot').onclick=()=>runAnim('rot'); $('playRev').onclick=()=>runAnim('rev'); $('stopAnim').onclick=stopAnim;
+$('lat').oninput=e=>{ ST.phi=+e.target.value; if(!anim) draw2(); else if(anim.kind==='rot') drawYear(ST.phi,ST.N); };
+$('jour').oninput=e=>{ stopAnim(); ST.N=+e.target.value; draw2(); };
+$('heure').oninput=e=>{ stopAnim(); ST.h=+e.target.value; draw2(); };
+document.querySelectorAll('#latBtns button').forEach(b=>b.onclick=()=>{ ST.phi=+b.dataset.l; syncSliders(); if(!anim) draw2(); else drawYear(ST.phi,ST.N); });
+document.querySelectorAll('#dateBtns button').forEach(b=>b.onclick=()=>{ stopAnim(); ST.N=+b.dataset.j; syncSliders(); draw2(); });
+
+function setupCanvas(cv){ const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1, w=r.width||500, hgt=+cv.getAttribute('height'); cv.width=w*dpr; cv.height=hgt*dpr; cv.style.height=hgt+'px'; const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,hgt); return [g,w,hgt]; }
+function axes(g,W,H,m,xt,yt,ymax,ystep,xlab,ylab){
+  g.font='11px system-ui'; g.fillStyle='#5b6475'; g.strokeStyle='#e6e9ef'; g.lineWidth=1;
+  for(let v=0;v<=ymax+1e-9;v+=ystep){ const y=H-m.b-(v/ymax)*(H-m.t-m.b); g.beginPath(); g.moveTo(m.l,y); g.lineTo(W-m.r,y); g.stroke(); g.textAlign='right'; g.fillText(fmt(v,0),m.l-5,y+4); }
+  g.textAlign='center'; xt.forEach(([x,lab])=>{ g.fillText(lab,x,H-m.b+15); });
+  g.textAlign='left'; g.fillText(ylab,m.l,m.t-4); g.textAlign='right'; g.fillText(xlab,W-m.r,H-m.b+28);
+}
+function axesT(g,W,H,m,xt,ymin,ymax,ystep,ylab,Y){
+  g.font='11px system-ui'; g.fillStyle='#5b6475'; g.lineWidth=1;
+  for(let v=ymin;v<=ymax+1e-9;v+=ystep){ const y=Y(v); g.strokeStyle=v===0?'#9aa3b2':'#e6e9ef'; g.beginPath(); g.moveTo(m.l,y); g.lineTo(W-m.r,y); g.stroke(); g.textAlign='right'; g.fillText(fmt(v,0),m.l-5,y+4); }
+  g.textAlign='center'; xt.forEach(([x,lab])=>{ g.fillText(lab,x,H-m.b+15); });
+  g.textAlign='left'; g.fillText(ylab,m.l,m.t-4);
+}
+function drawDay(phi,N,hc){
+  const cv=$('cvDay'); const [g,W,H]=setupCanvas(cv); const m={l:44,r:10,t:16,b:32};
+  const X=h=>m.l+h/24*(W-m.l-m.r), Y=p=>H-m.b-p/1000*(H-m.t-m.b);
+  axes(g,W,H,m,[0,4,8,12,16,20,24].map(h=>[X(h),h+' h']),null,1000,250,'heure solaire','W/m²');
+  g.fillStyle='rgba(224,102,47,.12)'; g.beginPath(); g.moveTo(X(0),Y(0)); for(let h=0;h<=24;h+=0.1) g.lineTo(X(h),Y(power(phi,N,h))); g.lineTo(X(24),Y(0)); g.fill();
+  g.strokeStyle='#e0662f'; g.lineWidth=2; g.beginPath(); for(let h=0;h<=24;h+=0.1){ const p=power(phi,N,h); h===0?g.moveTo(X(h),Y(p)):g.lineTo(X(h),Y(p)); } g.stroke();
+  g.strokeStyle='#2f5bd3'; g.setLineDash([4,3]); g.beginPath(); g.moveTo(X(hc),m.t); g.lineTo(X(hc),H-m.b); g.stroke(); g.setLineDash([]);
+}
+const yearCache={};
+function drawYear(phi,Nc){
+  const cv=$('cvYear'); const [g,W,H]=setupCanvas(cv); const m={l:44,r:10,t:16,b:32};
+  const X=n=>m.l+(n-1)/364*(W-m.l-m.r), Y=p=>H-m.b-p/500*(H-m.t-m.b);
+  axes(g,W,H,m,DEBUT.map((n,i)=>[X(n+14),MOIS[i][0].toUpperCase()]),null,500,100,'mois','W/m² (moyenne sur 24 h)');
+  if(!yearCache[phi]){ const a=[]; for(let n=1;n<=365;n+=4) a.push([n,dayStats(phi,n).mean]); yearCache[phi]=a; }
+  g.strokeStyle='#e0662f'; g.lineWidth=2; g.beginPath(); yearCache[phi].forEach(([n,p],i)=>i?g.lineTo(X(n),Y(p)):g.moveTo(X(n),Y(p))); g.stroke();
+  g.strokeStyle='#2f5bd3'; g.setLineDash([4,3]); g.beginPath(); g.moveTo(X(Nc),m.t); g.lineTo(X(Nc),H-m.b); g.stroke(); g.setLineDash([]);
+}
+
+/* =================== ONGLET 3 =================== */
+const VILLES={
+  nevers:{nom:'Nevers-Marzy',lat:47.0,T:[3.9,4.5,7.6,10.3,14,17.6,19.6,19.4,15.5,12.1,7.3,4.5],an:11.4},
+  bodo:{nom:'Bodø (Norvège)',lat:67.27,T:[-0.5,-1.0,0.2,3.5,7.5,10.9,13.8,13.4,10.3,5.6,2.5,0.7],an:5.6},
+  marseille:{nom:'Marignane',lat:43.44,T:[7.7,8.3,11.4,14.3,18.4,22.5,25.2,24.9,20.9,17,11.7,8.4],an:15.9},
+  abidjan:{nom:'Abidjan (Côte d’Ivoire)',lat:5.25,T:[27.3,28.1,28.4,28.4,27.9,26.5,25.4,24.6,25.3,26.6,27.7,27.7],an:27.0}
+};
+const SERIES={
+  nevers:[
+    ['n9120','Normales 1991-2020 (Météo-France)',[3.9,4.5,7.6,10.3,14,17.6,19.6,19.4,15.5,12.1,7.3,4.5]],
+    ['n8110','Normales 1981-2010 (Infoclimat)',[3.4,4.1,7.1,9.7,13.7,16.9,19.2,18.7,15.2,11.8,6.7,4.0]],
+    ['2002','Année 2002',[4.6,7.4,8.2,10.1,13.1,18.5,18.0,18.0,13.9,11.2,8.8,7.2],'previmet.com, relevés SYNOP Météo-France'],
+    ['2003','Année 2003 (canicule)',[1.9,2.8,8.4,10.8,14.6,21.6,20.3,23.5,14.8,9.0,7.7,4.0],'previmet.com, relevés SYNOP Météo-France'],
+    ['2013','Année 2013',[3.4,2.1,6.3,9.9,11.4,16.7,21.6,19.1,16.4,14.2,6.2,4.2]],
+    ['2015','Année 2015',[3.8,3.3,7.6,11.3,14.1,18.9,21.5,20.8,14.4,10.8,9.3,7.3]],
+    ['2020','Année 2020',[5.8,8.5,8.5,13.4,14.8,17.4,20.1,21.4,17.1,12.0,9.1,6.2]],
+    ['2021','Année 2021',[3.6,7.3,7.1,8.8,12.4,18.8,18.9,18.3,18.0,11.4,5.4,5.1]],
+    ['2022','Année 2022',[2.9,6.4,8.8,10.5,16.3,19.9,20.3,21.6,15.6,15.7,9.2,5.1]],
+    ['2023','Année 2023',[5.3,5.4,8.7,10.2,14.8,20.2,20.6,21.1,20.5,14.6,8.8,6.7]],
+    ['2024','Année 2024',[4.8,8.2,10.0,11.3,14.3,17.9,20.5,20.9,15.5,14.4,8.5,4.6]]],
+  bodo:[['n9120','Normales 1991-2020 (station de l’aéroport de Bodø)',[-0.5,-1.0,0.2,3.5,7.5,10.9,13.8,13.4,10.3,5.6,2.5,0.7]]],
+  marseille:[['n9120','Normales 1991-2020 (Météo-France)',[7.7,8.3,11.4,14.3,18.4,22.5,25.2,24.9,20.9,17,11.7,8.4]]],
+  abidjan:[['n9120','Normales 1991-2020 (OMM, station de l’aéroport d’Abidjan)',[27.3,28.1,28.4,28.4,27.9,26.5,25.4,24.6,25.3,26.6,27.7,27.7]]]
+};
+function fillSeries(){ const v=$('ville').value; $('serie').innerHTML=SERIES[v].map(([k,l])=>`<option value="${k}">${l}</option>`).join(''); $('showN').disabled=SERIES[v].length<2; }
+function curSerie(){ const v=$('ville').value; return SERIES[v].find(x=>x[0]===$('serie').value)||SERIES[v][0]; }
+function monthP(lat){ return DEBUT.map((n,i)=>{ const f=(i<11?DEBUT[i+1]:366); let s=0,k=0; for(let d=n;d<f;d+=3){ s+=dayStats(lat,d).mean; k++; } return s/k; }); }
+function draw3(){
+  const v=VILLES[$('ville').value], Pm=monthP(v.lat), showP=$('showP').checked, ser=curSerie(), T=ser[2], N=SERIES[$('ville').value][0][2], showN=$('showN').checked&&ser[0]!=='n9120';
+  $('tab3').innerHTML=MOIS.map((mo,i)=>`<tr><td>${mo}</td><td>${fmt(T[i],1)}</td><td>${fmt(Pm[i],0)}</td></tr>`).join('');
+  $('legT').textContent=`Barres : température moyenne mensuelle à ${v.nom} – ${ser[1]}${ser[0].startsWith('n')?'':' ('+(ser[3]||'relevés Infoclimat, station Météo-France')+')'}. Courbe : puissance solaire moyenne sur 24 h calculée par le simulateur pour la latitude de la ville (modèle simplifié, ciel clair).`;
+  const cv=$('cvT'); const [g,W,H]=setupCanvas(cv); const m={l:44,r:showP?52:12,t:22,b:34};
+  const bw=(W-m.l-m.r)/12, X=i=>m.l+bw*(i+0.5), tmin=Math.min(0,...T,...N)<0?-5:0, Y=t=>H-m.b-(t-tmin)/(30-tmin)*(H-m.t-m.b), YP=p=>H-m.b-p/450*(H-m.t-m.b);
+  axesT(g,W,H,m,MOIS.map((mo,i)=>[X(i),mo]),tmin,30,5,'°C',Y);
+  g.fillStyle=ser[0].startsWith('n')?'#4f8fd6':'#6b5bd6'; T.forEach((t,i)=>{ g.fillRect(X(i)-bw*0.32,Math.min(Y(t),Y(0)),bw*0.64,Math.abs(Y(0)-Y(t))); });
+  g.fillStyle='#1d2433'; g.font='10.5px system-ui'; g.textAlign='center'; T.forEach((t,i)=>g.fillText(fmt(t,1),X(i),t<0?Y(t)+13:Y(Math.max(t,0))-4));
+  if(showN){ g.strokeStyle='#3b4252'; g.lineWidth=2; N.forEach((t,i)=>{ g.beginPath(); g.moveTo(X(i)-bw*0.4,Y(t)); g.lineTo(X(i)+bw*0.4,Y(t)); g.stroke(); }); }
+  if(showP){
+    g.fillStyle='#b4541a'; g.textAlign='left'; g.font='11px system-ui';
+    for(let p=0;p<=450;p+=150){ g.fillText(p,W-m.r+5,YP(p)+4); } g.textAlign='right'; g.fillText('W/m²',W-4,m.t-6);
+    g.strokeStyle='#e0662f'; g.lineWidth=2.5; g.beginPath(); Pm.forEach((p,i)=>i?g.lineTo(X(i),YP(p)):g.moveTo(X(i),YP(p))); g.stroke();
+    g.fillStyle='#e0662f'; Pm.forEach((p,i)=>{ g.beginPath(); g.arc(X(i),YP(p),3.5,0,7); g.fill(); });
+  }
+  $('resMoy').innerHTML='';
+}
+$('ville').onchange=()=>{fillSeries();draw3();}; $('serie').onchange=draw3; $('showP').onchange=draw3; $('showN').onchange=draw3; fillSeries();
+$('checkMoy').onclick=()=>{ const v=VILLES[$('ville').value], ser=curSerie(), x=parseFloat($('moy').value.replace(',','.'));
+  const exact=ser[2].reduce((a,b)=>a+b,0)/12;
+  if(isNaN(x)){ $('resMoy').innerHTML='<span class="bad">Entrez une valeur.</span>'; return; }
+  $('resMoy').innerHTML = Math.abs(x-exact)<=0.15 ? `<span class="good">Bonne réponse : ${fmt(exact,1)} °C.</span>` : '<span class="bad">Ce n’est pas la bonne valeur : additionnez les 12 températures puis divisez par 12.</span>'; };
+window.addEventListener('resize',()=>{ if(!$('p2').hidden) draw2(); if(!$('p3').hidden) draw3(); });
+</script>
+</body>
+</html>
